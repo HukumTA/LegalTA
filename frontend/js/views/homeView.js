@@ -49,27 +49,20 @@ export function renderHomeView() {
 
             <div class="mt-12 pt-6 border-t border-white/20 grid grid-cols-2 lg:grid-cols-4 gap-6">
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100+</p>
-                <p class="text-xs text-white/75 font-medium mt-1">Klien Bisnis Terlayani</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0+</p>
+                <p class="text-xs text-white/70 font-medium mt-1">Bisnis terlayani</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">4.9/5</p>
-                <p class="text-xs text-white/75 font-medium mt-1">Rating Google Review</p>
-                <div class="flex items-center gap-1 mt-1.5 text-[#E8C26A]" aria-label="Rating 5 dari 5 bintang">
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
-                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
-                </div>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0/5</p>
+                <p class="text-xs text-white/70 font-medium mt-1">Rating Google Review</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">3–5 Hari Kerja</p>
-                <p class="text-xs text-white/75 font-medium mt-1">Proses Pendirian Usaha Cepat</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">3-5</p>
+                <p class="text-xs text-white/70 font-medium mt-1">Hari Kerja, Proses Cepat</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100% Legal</p>
-                <p class="text-xs text-white/75 font-medium mt-1">Sesuai SK Kemenkumham</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100%</p>
+                <p class="text-xs text-white/70 font-medium mt-1">Sah sesuai SK Kemenkumham</p>
               </div>
             </div>
           </div>
