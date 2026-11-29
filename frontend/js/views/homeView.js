@@ -16,12 +16,15 @@ export function renderHomeView() {
 
           <div class="relative px-6 sm:px-10 lg:px-14 pt-12 pb-10 lg:pt-16">
             <div class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-8 items-center">
-              <div class="lg:col-span-7 space-y-6">
-                <h1 class="text-4xl sm:text-5xl lg:text-6xl font-extrabold text-white leading-[1.1] tracking-tight">
-                  Legalitas usaha jadi <span class="text-[#E8C26A]"> lebih mudah </span> untuk setiap pengusaha
+              <div class="lg:col-span-7 space-y-5">
+                <p class="text-xs sm:text-sm font-bold uppercase tracking-[0.22em] text-[#E8C26A]">
+                  AKSESIBEL UNTUK SEMUA
+                </p>
+                <h1 class="text-3xl sm:text-4xl lg:text-[2.75rem] font-extrabold text-white leading-[1.15] tracking-tight uppercase">
+                  SOLUSI LEGALITAS USAHA &amp; KONSULTASI HUKUM YANG <span class="text-[#E8C26A]">CEPAT &amp; TERPERCAYA</span>
                 </h1>
-                <p class="text-base sm:text-lg text-white/80 leading-relaxed max-w-2xl font-normal">
-                  HUKUMTA adalah platform legaltech yang membantu pengusaha Indonesia mengurus legalitas usaha dengan cepat, transparan, dan terpercaya. Mulai dari pendirian PT dan CV, pengurusan perizinan berusaha melalui OSS, hingga pendaftaran dan perlindungan merek (HKI).
+                <p class="text-base sm:text-lg text-white/85 leading-relaxed max-w-2xl font-normal">
+                  Dampingan profesional untuk UMKM dan pebisnis
                 </p>
                 <div class="flex flex-wrap items-center gap-4 pt-2">
                   <a href="#/konsultasi" class="inline-flex items-center justify-center px-8 py-3.5 bg-[#C9A24D] hover:bg-[#D9B35E] text-[#1F1600] font-bold text-sm rounded-full transition-colors">
@@ -32,34 +35,41 @@ export function renderHomeView() {
                     Lihat Layanan
                   </button>
                 </div>
-                <div class="flex items-center gap-2 text-xs text-white/70 font-medium">
-                  <i data-lucide="lock" class="w-4 h-4 text-[#E8C26A]"></i>
+                <div class="flex items-center gap-2 text-xs text-white/80 font-medium">
+                  <i data-lucide="shield-check" class="w-4 h-4 text-[#E8C26A]"></i>
                   <span>Garansi Kerahasiaan Dokumen</span>
                 </div>
               </div>
               <div class="lg:col-span-5 flex justify-center">
-                <div class="relative w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden border-4 border-[#C9A24D]/60 bg-[#5A0D0F] aspect-[4/3] flex items-center justify-center shadow-lg">
-                  <img src="assets/home-hero.jpg" alt="Tim Konsultan Legalitas HUKUMTA" class="w-full h-full object-cover object-center">
+                <div class="relative w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden border-4 border-[#C9A24D]/60 bg-[#FFF7ED] aspect-[4/3] flex items-center justify-center shadow-lg">
+                  <img src="assets/home-hero.jpg" alt="Konsultan Legalitas HUKUMTA" class="w-full h-full object-cover object-top">
                 </div>
               </div>
             </div>
 
             <div class="mt-12 pt-6 border-t border-white/20 grid grid-cols-2 lg:grid-cols-4 gap-6">
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0+</p>
-                <p class="text-xs text-white/70 font-medium mt-1">Bisnis terlayani</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100+</p>
+                <p class="text-xs text-white/75 font-medium mt-1">Klien Bisnis Terlayani</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0/5</p>
-                <p class="text-xs text-white/70 font-medium mt-1">Rating Google Review</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">4.9/5</p>
+                <p class="text-xs text-white/75 font-medium mt-1">Rating Google Review</p>
+                <div class="flex items-center gap-1 mt-1.5 text-[#E8C26A]" aria-label="Rating 5 dari 5 bintang">
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                  <i data-lucide="star" class="w-3.5 h-3.5 fill-current"></i>
+                </div>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">3-5</p>
-                <p class="text-xs text-white/70 font-medium mt-1">Hari Kerja, Proses Cepat</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">3–5 Hari Kerja</p>
+                <p class="text-xs text-white/75 font-medium mt-1">Proses Pendirian Usaha Cepat</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100%</p>
-                <p class="text-xs text-white/70 font-medium mt-1">Sah sesuai SK Kemenkumham</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">100% Legal</p>
+                <p class="text-xs text-white/75 font-medium mt-1">Sesuai SK Kemenkumham</p>
               </div>
             </div>
           </div>
