@@ -38,8 +38,8 @@ export function renderHomeView() {
                 </div>
               </div>
               <div class="lg:col-span-5 flex justify-center">
-                <div class="relative w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden border-4 border-[#C9A24D]/60 bg-[#FFF7ED] aspect-[4/3] flex items-center justify-center shadow-lg">
-                  <img src="assets/home-hero.jpg" alt="Konsultan Legalitas HUKUMTA" class="w-full h-full object-cover object-top">
+                <div class="relative w-full max-w-md lg:max-w-none rounded-3xl overflow-hidden border-4 border-[#C9A24D]/60 bg-[#5A0D0F] aspect-[4/3] flex items-center justify-center shadow-lg">
+                  <img src="assets/home-hero.jpg" alt="Tim Konsultan Legalitas HUKUMTA" class="w-full h-full object-cover object-center">
                 </div>
               </div>
             </div>

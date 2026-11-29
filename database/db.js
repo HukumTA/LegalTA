@@ -6,10 +6,21 @@
  * 3. Local SQLite Fallback (Zero-config local development)
  */
 
+const crypto = require('crypto');
 const path = require('path');
 const fs = require('fs');
 const prismaRepo = require('./prisma');
 const supabaseRepo = require('./supabase');
+
+function matchesPhoneLast4(fullPhone, phoneLast4) {
+  if (typeof fullPhone !== 'string' || typeof phoneLast4 !== 'string') return false;
+  const digits = fullPhone.replace(/\D/g, '');
+  const cleanLast4 = phoneLast4.replace(/\D/g, '');
+  if (digits.length < 4 || cleanLast4.length !== 4) return false;
+  const actual = Buffer.from(digits.slice(-4), 'utf8');
+  const provided = Buffer.from(cleanLast4, 'utf8');
+  return crypto.timingSafeEqual(actual, provided);
+}
 
 let prismaAvailable = null;
 let supabaseAvailable = null;
@@ -210,10 +221,10 @@ async function getServiceBySlug(slug) {
   `, [slug]);
 }
 
-async function getOrderWithDetails(cleanId) {
+async function getOrderWithDetails(cleanId, phoneLast4) {
   if (canUsePrisma()) {
     try {
-      const res = await prismaRepo.getPrismaOrderWithDetails(cleanId);
+      const res = await prismaRepo.getPrismaOrderWithDetails(cleanId, phoneLast4);
       markPrismaStatus(true);
       return res;
     } catch (err) {
@@ -224,7 +235,7 @@ async function getOrderWithDetails(cleanId) {
 
   if (canUseSupabase()) {
     try {
-      const res = await supabaseRepo.getSupabaseOrderWithDetails(cleanId);
+      const res = await supabaseRepo.getSupabaseOrderWithDetails(cleanId, phoneLast4);
       markSupabaseStatus(true);
       return res;
     } catch (err) {
@@ -233,57 +244,75 @@ async function getOrderWithDetails(cleanId) {
     }
   }
 
-  const order = queryOne(`
-    SELECT o.*, s.title as service_title, c.name as category_name,
-           u.name as client_name, u.email as client_email, u.phone_number as client_phone,
-           pla.name as pla_name, pla.email as pla_email, pla.phone_number as pla_phone, pla.avatar_url as pla_avatar
+  const orderRow = queryOne(`
+    SELECT o.id, o.title, o.status, o.total_amount, o.voucher_code, o.kemenkumham_id, o.created_at,
+           s.title as service_title, c.name as category_name,
+           u.name as client_name, u.phone_number as client_phone,
+           pla.name as pla_name, pla.avatar_url as pla_avatar
     FROM orders o
     JOIN services s ON o.service_id = s.id
     JOIN service_categories c ON s.category_id = c.id
     JOIN users u ON o.user_id = u.id
     LEFT JOIN users pla ON o.pla_id = pla.id
-    WHERE o.id = ? OR u.phone_number = ?
-  `, [cleanId, cleanId]);
+    WHERE o.id = ?
+  `, [cleanId]);
 
-  if (!order) return null;
+  if (!orderRow || !matchesPhoneLast4(orderRow.client_phone, phoneLast4)) {
+    return null;
+  }
 
   const steps = queryAll(`
-    SELECT * FROM order_tracking 
-    WHERE order_id = ? 
+    SELECT id, step_number, step_name, status, description, completed_at
+    FROM order_tracking
+    WHERE order_id = ?
     ORDER BY step_number ASC
-  `, [order.id]);
+  `, [orderRow.id]);
 
   const documents = queryAll(`
-    SELECT * FROM documents 
-    WHERE order_id = ? 
+    SELECT id, file_name, file_size, doc_type, created_at
+    FROM documents
+    WHERE order_id = ?
     ORDER BY created_at DESC
-  `, [order.id]);
+  `, [orderRow.id]);
+
+  const plaName = orderRow.pla_name || 'Najwa';
+
+  // Strict allowlist — never return client_phone, client_email, password_hash, or internal IDs
+  const order = {
+    id: orderRow.id,
+    title: orderRow.title,
+    status: orderRow.status,
+    total_amount: Number(orderRow.total_amount || 0),
+    voucher_code: orderRow.voucher_code || '-',
+    kemenkumham_id: orderRow.kemenkumham_id || '-',
+    created_at: orderRow.created_at,
+    service_title: orderRow.service_title,
+    category_name: orderRow.category_name,
+    client_name: orderRow.client_name
+  };
 
   return {
     order,
     steps,
     documents,
     pla: {
-      name: order.pla_name || 'Najwa',
-      title: order.pla_name === 'Wildan'
+      name: plaName,
+      title: plaName === 'Wildan'
         ? 'Chief Technology Officer / Head of Product'
-        : 'Head of Client Relations & PLA',
-      specialization: order.pla_name === 'Wildan'
+        : 'Chief Legal Officer',
+      specialization: plaName === 'Wildan'
         ? 'Arsitektur Otomasi Legaltech & Integrasi API AHU/OSS'
         : 'Hukum Perseroan & Perizinan OSS-RBA',
-      email: order.pla_email || (order.pla_name === 'Wildan' ? 'wildan@legalta.id' : 'halo@legalta.id'),
-      phone: order.pla_phone || '',
-      avatar: order.pla_avatar || (order.pla_name === 'Wildan' 
-        ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuDqsZ6ngVW8Z6CtogIwwkxrbHDdEEPIZVDqrlJqC4q9rup7_g9dDEeT4FQHmkkk47wiovPZTle2fRgdPld6xjnvjpT6Dz8ZbESbBvrGkHn-_g_Pc1mSbta4bPZxnZiKgJTVUeaets5ViUfr8YPmWTWzrK6dDJy5KZDLJPqt8Mtk0JwxiOZFcYtUjp2WON5wOnV4pmbGOZpM7C4lFR20RggLjfFpZ6eHjz1ZshpkLWydFK2IQyWhrgRgs3MR4RW3deetRg' 
-        : 'assets/najwa.jpg')
+      email: 'hukumta.unhas@gmail.com',
+      avatar: orderRow.pla_avatar || 'assets/najwa.jpg'
     }
   };
 }
 
-async function saveDocument({ orderId, fileName, fileSize = '1.2 MB', docType = 'OTHER' }) {
+async function saveDocument({ orderId, phoneLast4, fileName, fileSize = '1.2 MB', docType = 'OTHER' }) {
   if (canUsePrisma()) {
     try {
-      const res = await prismaRepo.savePrismaDocument({ orderId, fileName, fileSize, docType });
+      const res = await prismaRepo.savePrismaDocument({ orderId, phoneLast4, fileName, fileSize, docType });
       markPrismaStatus(true);
       return res;
     } catch (err) {
@@ -294,17 +323,20 @@ async function saveDocument({ orderId, fileName, fileSize = '1.2 MB', docType = 
 
   if (canUseSupabase()) {
     try {
-      const docId = 'doc-' + Date.now();
+      const ownerUserId = await supabaseRepo.verifySupabaseOrderOwner(orderId, phoneLast4);
+      markSupabaseStatus(true);
+      if (!ownerUserId) return null;
+
+      const docId = 'doc-' + crypto.randomUUID().slice(0, 12);
       const res = await supabaseRepo.insertSupabaseDocument({
         id: docId,
         order_id: orderId,
-        uploaded_by: 'usr-client-01',
+        uploaded_by: ownerUserId,
         file_name: fileName,
-        file_url: `/documents/${fileName}`,
+        file_url: `/documents/${encodeURIComponent(fileName)}`,
         file_size: fileSize,
         doc_type: docType
       });
-      markSupabaseStatus(true);
       return res;
     } catch (err) {
       markSupabaseStatus(false);
@@ -312,13 +344,24 @@ async function saveDocument({ orderId, fileName, fileSize = '1.2 MB', docType = 
     }
   }
 
-  const docId = 'doc-' + Date.now();
+  const orderRow = queryOne(`
+    SELECT o.id, o.user_id, u.phone_number as client_phone
+    FROM orders o
+    JOIN users u ON o.user_id = u.id
+    WHERE o.id = ?
+  `, [orderId]);
+
+  if (!orderRow || !matchesPhoneLast4(orderRow.client_phone, phoneLast4)) {
+    return null;
+  }
+
+  const docId = 'doc-' + crypto.randomUUID().slice(0, 12);
   run(`
     INSERT INTO documents (id, order_id, uploaded_by, file_name, file_url, file_size, doc_type)
     VALUES (?, ?, ?, ?, ?, ?, ?)
-  `, [docId, orderId, 'usr-client-01', fileName, `/documents/${fileName}`, fileSize, docType]);
+  `, [docId, orderRow.id, orderRow.user_id, fileName, `/documents/${encodeURIComponent(fileName)}`, fileSize, docType]);
 
-  return { id: docId, fileName, docType, fileSize };
+  return { id: docId, file_name: fileName, doc_type: docType, file_size: fileSize };
 }
 
 async function saveConsultation({ name, phone, email, city = '', service = 'pt-standar', method = 'whatsapp', notes = '' }) {

@@ -6,6 +6,7 @@
 import { api } from '../api.js';
 import { showToast } from '../components/toast.js';
 import { renderCustomClassSelect, initCustomClassSelect } from '../components/customClassSelect.js';
+import { escapeHtml } from '../utils/sanitize.js';
 
 export function renderCekMerekView() {
   return `
@@ -112,18 +113,21 @@ export function initCekMerekLogic() {
         const d = response.data;
         const statusBadge = d.isAvailable
           ? `<span class="text-xs px-4 py-1.5 rounded-full bg-emerald-100 text-emerald-800 font-extrabold">Bisa Didaftarkan</span>`
-          : `<span class="text-xs px-4 py-1.5 rounded-full bg-crimson-100 text-crimson-800 font-extrabold">Risiko Ditolak ${d.rejectionRisk}</span>`;
+          : `<span class="text-xs px-4 py-1.5 rounded-full bg-crimson-100 text-crimson-800 font-extrabold">Risiko Ditolak ${escapeHtml(d.rejectionRisk)}</span>`;
+
+        const riskPct = Math.min(100, Math.max(0, Number(d.riskPercentage) || 0));
+        const passProb = Math.min(100, Math.max(0, Number(d.passingProbability) || 0));
 
         let tableRows = '';
         d.comparisons.forEach(c => {
           tableRows += `
             <tr class="hover:bg-slate-50 transition-colors border-b border-slate-100">
-              <td class="py-4 px-5 font-bold text-slate-900">${c.brandName}</td>
-              <td class="py-4 px-5 font-bold text-crimson-800">${c.niceClass}</td>
-              <td class="py-4 px-5 text-slate-500">${c.appNumber}</td>
-              <td class="py-4 px-5 text-slate-700">${c.owner}</td>
-              <td class="py-4 px-5"><span class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">${c.status}</span></td>
-              <td class="py-4 px-5 text-right font-extrabold ${c.sameClass ? 'text-gold-600' : 'text-emerald-700'}">${c.conflictRisk}</td>
+              <td class="py-4 px-5 font-bold text-slate-900">${escapeHtml(c.brandName)}</td>
+              <td class="py-4 px-5 font-bold text-crimson-800">${escapeHtml(c.niceClass)}</td>
+              <td class="py-4 px-5 text-slate-500">${escapeHtml(c.appNumber)}</td>
+              <td class="py-4 px-5 text-slate-700">${escapeHtml(c.owner)}</td>
+              <td class="py-4 px-5"><span class="text-xs font-bold bg-slate-100 text-slate-700 px-3 py-1 rounded-full">${escapeHtml(c.status)}</span></td>
+              <td class="py-4 px-5 text-right font-extrabold ${c.sameClass ? 'text-gold-600' : 'text-emerald-700'}">${escapeHtml(c.conflictRisk)}</td>
             </tr>
           `;
         });
@@ -139,13 +143,13 @@ export function initCekMerekLogic() {
                   ${statusBadge}
                 </div>
                 <div class="mt-6 flex items-baseline gap-3">
-                  <span class="text-6xl leading-none text-crimson-800 font-black">${d.riskPercentage}%</span>
-                  <span class="text-sm text-slate-600 font-bold">Risiko ${d.rejectionRisk}</span>
+                  <span class="text-6xl leading-none text-crimson-800 font-black">${riskPct}%</span>
+                  <span class="text-sm text-slate-600 font-bold">Risiko ${escapeHtml(d.rejectionRisk)}</span>
                 </div>
                 <div class="mt-8 pt-5 border-t border-slate-100">
-                  <span class="text-sm text-slate-800 font-bold block mb-2">Peluang Lolos: ${d.passingProbability}%</span>
+                  <span class="text-sm text-slate-800 font-bold block mb-2">Peluang Lolos: ${passProb}%</span>
                   <div class="w-full bg-slate-100 h-2.5 rounded-full overflow-hidden">
-                    <div class="bg-crimson-800 h-full rounded-full" style="width: ${d.passingProbability}%"></div>
+                    <div class="bg-crimson-800 h-full rounded-full" style="width: ${passProb}%"></div>
                   </div>
                 </div>
               </div>
@@ -159,16 +163,16 @@ export function initCekMerekLogic() {
                     <i data-lucide="scale" class="w-5 h-5"></i>
                   </div>
                   <div>
-                    <h4 class="text-sm font-extrabold text-slate-900">${d.legalOpinion.counselName}</h4>
-                    <span class="text-xs text-slate-500">${d.legalOpinion.counselRole}</span>
+                    <h4 class="text-sm font-extrabold text-slate-900">${escapeHtml(d.legalOpinion.counselName)}</h4>
+                    <span class="text-xs text-slate-500">${escapeHtml(d.legalOpinion.counselRole)}</span>
                   </div>
                 </div>
                 <div class="p-5 rounded-2xl bg-slate-50 border border-slate-100 text-sm text-slate-700 leading-relaxed font-medium">
-                  ${d.legalOpinion.statement}
+                  ${escapeHtml(d.legalOpinion.statement)}
                 </div>
               </div>
               <div class="flex items-center justify-between gap-4 flex-wrap pt-2 border-t border-slate-100">
-                <span class="text-xs font-bold text-slate-500">${d.legalOpinion.recommendationTier}</span>
+                <span class="text-xs font-bold text-slate-500">${escapeHtml(d.legalOpinion.recommendationTier)}</span>
                 <a href="#/konsultasi?layanan=merek" class="px-6 py-2.5 bg-crimson-800 hover:bg-crimson-900 text-white text-xs font-bold rounded-full transition-colors inline-flex items-center gap-2">
                   <span>Daftarkan Merek</span>
                   <i data-lucide="arrow-right" class="w-4 h-4"></i>
@@ -185,7 +189,7 @@ export function initCekMerekLogic() {
                 <h3 class="text-xl font-extrabold text-slate-900">Perbandingan Merek Terdaftar</h3>
                 <p class="text-xs text-slate-500 mt-1">Data merek terdaftar yang berpotensi menjadi pembanding di DJKI</p>
               </div>
-              <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Kelas Nice ${d.niceClass}</span>
+              <span class="text-xs font-bold text-slate-500 bg-slate-100 px-3 py-1 rounded-full">Kelas Nice ${escapeHtml(d.niceClass)}</span>
             </div>
 
             <div class="overflow-x-auto">

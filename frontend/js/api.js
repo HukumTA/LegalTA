@@ -25,17 +25,21 @@ export const api = {
     return res.json();
   },
 
-  // Live Tracking System (PRD 3.C)
-  async getOrderTracking(orderId) {
-    const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}`);
+  // Live Tracking System (Verified by Order ID + Last 4 digits of WhatsApp)
+  async getOrderTracking(orderId, phoneLast4) {
+    const res = await fetch(`${API_BASE}/orders/track`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ orderId, phoneLast4 })
+    });
     return res.json();
   },
 
-  async uploadOrderDocument(orderId, fileName, docType = 'OTHER') {
+  async uploadOrderDocument(orderId, phoneLast4, fileName, docType = 'OTHER', fileSize = '1.2 MB') {
     const res = await fetch(`${API_BASE}/orders/${encodeURIComponent(orderId)}/documents`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ fileName, docType })
+      body: JSON.stringify({ phoneLast4, fileName, docType, fileSize })
     });
     return res.json();
   },

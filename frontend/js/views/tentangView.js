@@ -113,7 +113,7 @@ function serviceCard(s) {
 }
 
 export function renderTentangView() {
-  const heroBg = `background: linear-gradient(180deg,rgba(40,6,14,.35) 0%,rgba(40,6,14,.80) 100%), url('assets/home-hero.jpg') center/cover no-repeat, linear-gradient(160deg,#7a1424 0%,#4a0b16 100%);`;
+  const heroBg = `background: linear-gradient(180deg,rgba(40,6,14,.35) 0%,rgba(40,6,14,.80) 100%), url('assets/home-hero.jpg') center top/cover no-repeat, linear-gradient(160deg,#7a1424 0%,#4a0b16 100%);`;
 
   return `
     <div class="flex flex-col w-full pb-10 relative bg-slate-50/50">

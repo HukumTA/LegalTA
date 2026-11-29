@@ -3,10 +3,21 @@
  * Powered by @supabase/supabase-js
  */
 
+const crypto = require('crypto');
 const { createClient } = require('@supabase/supabase-js');
 
 // Load environment variables if not already loaded
 require('dotenv').config({ quiet: true });
+
+function matchesPhoneLast4(fullPhone, phoneLast4) {
+  if (typeof fullPhone !== 'string' || typeof phoneLast4 !== 'string') return false;
+  const digits = fullPhone.replace(/\D/g, '');
+  const cleanLast4 = phoneLast4.replace(/\D/g, '');
+  if (digits.length < 4 || cleanLast4.length !== 4) return false;
+  const actual = Buffer.from(digits.slice(-4), 'utf8');
+  const provided = Buffer.from(cleanLast4, 'utf8');
+  return crypto.timingSafeEqual(actual, provided);
+}
 
 const SUPABASE_URL = process.env.SUPABASE_URL || '';
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_ANON_KEY || process.env.SUPABASE_KEY || '';
@@ -60,8 +71,8 @@ async function testConnection() {
     return {
       connected: false,
       error: isNotFound
-        ? `Host Supabase (${SUPABASE_URL}) tidak ditemukan (ENOTFOUND). Project Supabase mungkin sedang di-pause atau dihapus.`
-        : `${err.message}${causeMsg}`
+        ? 'Host Supabase tidak ditemukan (ENOTFOUND). Project Supabase mungkin sedang di-pause atau dihapus.'
+        : `Gagal terhubung ke Supabase${causeMsg}`
     };
   }
 }
@@ -136,96 +147,73 @@ async function getSupabaseServiceBySlug(slug) {
   };
 }
 
-async function getSupabaseOrderWithDetails(cleanId) {
+async function getSupabaseOrderWithDetails(cleanId, phoneLast4) {
   const client = getSupabase();
 
-  // Find user by phone if query looks like phone number
-  let orderQuery = client
+  const { data: orderData, error } = await client
     .from('orders')
     .select(`
-      *,
+      id,
+      user_id,
+      title,
+      status,
+      total_amount,
+      voucher_code,
+      kemenkumham_id,
+      created_at,
       services (
-        title
+        title,
+        service_categories (
+          name
+        )
       ),
       users!orders_user_id_fkey (
         name,
-        email,
         phone_number
       ),
       pla:users!orders_pla_id_fkey (
         name,
-        email,
-        phone_number,
         avatar_url
       )
-    `);
+    `)
+    .eq('id', cleanId)
+    .maybeSingle();
 
-  // Try exact ID match first
-  let { data: orderData, error } = await orderQuery.eq('id', cleanId).maybeSingle();
-
-  if (error || !orderData) {
-    // Try matching user phone
-    const { data: usersWithPhone } = await client
-      .from('users')
-      .select('id')
-      .eq('phone_number', cleanId);
-
-    if (usersWithPhone && usersWithPhone.length > 0) {
-      const userIds = usersWithPhone.map(u => u.id);
-      const { data: orderByUser } = await client
-        .from('orders')
-        .select(`
-          *,
-          services (
-            title
-          ),
-          users!orders_user_id_fkey (
-            name,
-            email,
-            phone_number
-          ),
-          pla:users!orders_pla_id_fkey (
-            name,
-            email,
-            phone_number,
-            avatar_url
-          )
-        `)
-        .in('user_id', userIds)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-
-      orderData = orderByUser;
-    }
+  if (error) throw error;
+  if (!orderData || !orderData.users || !matchesPhoneLast4(orderData.users.phone_number, phoneLast4)) {
+    return null;
   }
 
-  if (!orderData) return null;
+  const plaName = orderData.pla ? orderData.pla.name : 'Najwa';
 
-  // Flatten order fields
+  // Strict allowlist — never leak password_hash, client email/phone, or internal IDs
   const order = {
-    ...orderData,
+    id: orderData.id,
+    title: orderData.title,
+    status: orderData.status,
+    total_amount: Number(orderData.total_amount || 0),
+    voucher_code: orderData.voucher_code || '-',
+    kemenkumham_id: orderData.kemenkumham_id || '-',
+    created_at: orderData.created_at ? String(orderData.created_at).slice(0, 10) : '-',
     service_title: orderData.services ? orderData.services.title : 'Layanan Legalitas',
-    client_name: orderData.users ? orderData.users.name : 'Klien LEGALTA',
-    client_email: orderData.users ? orderData.users.email : null,
-    client_phone: orderData.users ? orderData.users.phone_number : null,
-    pla_name: orderData.pla ? orderData.pla.name : 'Najwa',
-    pla_email: orderData.pla ? orderData.pla.email : 'halo@legalta.id',
-    pla_phone: orderData.pla ? orderData.pla.phone_number : '+6281288880192',
-    pla_avatar: orderData.pla ? orderData.pla.avatar_url : null
+    category_name:
+      orderData.services && orderData.services.service_categories
+        ? orderData.services.service_categories.name
+        : 'Badan Usaha',
+    client_name: orderData.users.name || 'Klien HUKUMTA'
   };
 
   // Fetch tracking steps
   const { data: steps } = await client
     .from('order_tracking')
-    .select('*')
+    .select('id, step_number, step_name, status, description, completed_at')
     .eq('order_id', order.id)
     .order('step_number', { ascending: true });
 
-  // Fetch documents
+  // Fetch documents (safe fields only)
   const { data: documents } = await client
     .from('documents')
-    .select('*')
+    .select('id, file_name, file_size, doc_type, created_at')
     .eq('order_id', order.id)
     .order('created_at', { ascending: false });
 
@@ -234,20 +222,32 @@ async function getSupabaseOrderWithDetails(cleanId) {
     steps: steps || [],
     documents: documents || [],
     pla: {
-      name: order.pla_name || 'Najwa',
-      title: order.pla_name === 'Wildan'
+      name: plaName,
+      title: plaName === 'Wildan'
         ? 'Chief Technology Officer / Head of Product'
-        : 'Head of Client Relations & PLA',
-      specialization: order.pla_name === 'Wildan'
+        : 'Chief Legal Officer',
+      specialization: plaName === 'Wildan'
         ? 'Arsitektur Otomasi Legaltech & Integrasi API AHU/OSS'
         : 'Hukum Perseroan & Perizinan OSS-RBA',
-      email: order.pla_email || (order.pla_name === 'Wildan' ? 'wildan@legalta.id' : 'halo@legalta.id'),
-      phone: order.pla_phone || '',
-      avatar: order.pla_avatar || (order.pla_name === 'Wildan' 
-        ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuDqsZ6ngVW8Z6CtogIwwkxrbHDdEEPIZVDqrlJqC4q9rup7_g9dDEeT4FQHmkkk47wiovPZTle2fRgdPld6xjnvjpT6Dz8ZbESbBvrGkHn-_g_Pc1mSbta4bPZxnZiKgJTVUeaets5ViUfr8YPmWTWzrK6dDJy5KZDLJPqt8Mtk0JwxiOZFcYtUjp2WON5wOnV4pmbGOZpM7C4lFR20RggLjfFpZ6eHjz1ZshpkLWydFK2IQyWhrgRgs3MR4RW3deetRg' 
-        : 'assets/najwa.jpg')
+      email: 'hukumta.unhas@gmail.com',
+      avatar: (orderData.pla && orderData.pla.avatar_url) || 'assets/najwa.jpg'
     }
   };
+}
+
+async function verifySupabaseOrderOwner(orderId, phoneLast4) {
+  const client = getSupabase();
+  const { data: orderData, error } = await client
+    .from('orders')
+    .select('id, user_id, users!orders_user_id_fkey ( phone_number )')
+    .eq('id', orderId)
+    .maybeSingle();
+
+  if (error) throw error;
+  if (!orderData || !orderData.users || !matchesPhoneLast4(orderData.users.phone_number, phoneLast4)) {
+    return null;
+  }
+  return orderData.user_id;
 }
 
 async function insertSupabaseDocument(docData) {
@@ -255,7 +255,7 @@ async function insertSupabaseDocument(docData) {
   const { data, error } = await client
     .from('documents')
     .insert([docData])
-    .select()
+    .select('id, order_id, file_name, file_size, doc_type, created_at')
     .single();
 
   if (error) throw error;
@@ -315,6 +315,7 @@ module.exports = {
   getSupabaseServices,
   getSupabaseServiceBySlug,
   getSupabaseOrderWithDetails,
+  verifySupabaseOrderOwner,
   insertSupabaseDocument,
   insertSupabaseConsultation,
   getSupabaseConsultations,

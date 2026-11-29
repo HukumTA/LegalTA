@@ -30,10 +30,10 @@ export function showToast(message, type = 'info') {
   const cfg = styleMap[type] || styleMap.info;
 
   toast.className = `${cfg.bg} px-4 py-2.5 rounded-xl shadow-lg text-xs font-semibold flex items-center gap-2.5 transition-all duration-300 transform translate-y-3 opacity-0 pointer-events-auto`;
-  toast.innerHTML = `
-    ${cfg.svg}
-    <span>${message}</span>
-  `;
+  toast.innerHTML = cfg.svg;
+  const msgSpan = document.createElement('span');
+  msgSpan.textContent = String(message ?? '');
+  toast.appendChild(msgSpan);
 
   container.appendChild(toast);
 

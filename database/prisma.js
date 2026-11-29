@@ -3,8 +3,19 @@
  * Powered by @prisma/client & Prisma ORM
  */
 
+const crypto = require('crypto');
 const { PrismaClient } = require('@prisma/client');
 require('dotenv').config({ quiet: true });
+
+function matchesPhoneLast4(fullPhone, phoneLast4) {
+  if (typeof fullPhone !== 'string' || typeof phoneLast4 !== 'string') return false;
+  const digits = fullPhone.replace(/\D/g, '');
+  const cleanLast4 = phoneLast4.replace(/\D/g, '');
+  if (digits.length < 4 || cleanLast4.length !== 4) return false;
+  const actual = Buffer.from(digits.slice(-4), 'utf8');
+  const provided = Buffer.from(cleanLast4, 'utf8');
+  return crypto.timingSafeEqual(actual, provided);
+}
 
 let prismaInstance = null;
 
@@ -41,7 +52,8 @@ async function testPrismaConnection() {
     await prisma.$queryRaw`SELECT 1 as connected`;
     return { connected: true, message: 'Terhubung ke PostgreSQL via Prisma ORM secara sukses.' };
   } catch (err) {
-    return { connected: false, error: err.message };
+    console.error('[PRISMA TEST ERROR]', err.message);
+    return { connected: false, error: 'Gagal terhubung ke PostgreSQL via Prisma ORM.' };
   }
 }
 
@@ -113,75 +125,99 @@ async function getPrismaServiceBySlug(slug) {
   };
 }
 
-async function getPrismaOrderWithDetails(cleanId) {
+async function getPrismaOrderWithDetails(cleanId, phoneLast4) {
   const prisma = getPrisma();
-  const orderData = await prisma.order.findFirst({
-    where: {
-      OR: [
-        { id: cleanId },
-        { user: { phoneNumber: cleanId } }
-      ]
-    },
-    include: {
+  const orderData = await prisma.order.findUnique({
+    where: { id: cleanId },
+    select: {
+      id: true,
+      userId: true,
+      title: true,
+      status: true,
+      totalAmount: true,
+      voucherCode: true,
+      kemenkumhamId: true,
+      createdAt: true,
       service: {
-        include: {
-          category: true
+        select: {
+          title: true,
+          category: { select: { name: true } }
         }
       },
-      user: true,
-      pla: true,
+      user: {
+        select: {
+          name: true,
+          phoneNumber: true
+        }
+      },
+      pla: {
+        select: {
+          name: true,
+          avatarUrl: true
+        }
+      },
       trackingSteps: {
-        orderBy: { stepNumber: 'asc' }
+        orderBy: { stepNumber: 'asc' },
+        select: {
+          id: true,
+          stepNumber: true,
+          stepName: true,
+          status: true,
+          description: true,
+          completedAt: true
+        }
       },
       documents: {
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'desc' },
+        select: {
+          id: true,
+          fileName: true,
+          fileSize: true,
+          docType: true,
+          createdAt: true
+        }
       }
     }
   });
 
-  if (!orderData) return null;
+  if (!orderData || !orderData.user || !matchesPhoneLast4(orderData.user.phoneNumber, phoneLast4)) {
+    return null;
+  }
 
   const createdDateStr = orderData.createdAt
     ? new Date(orderData.createdAt).toISOString().slice(0, 10)
     : '-';
 
+  const plaName = orderData.pla ? orderData.pla.name : 'Najwa';
+
+  // Strict allowlist — never leak passwordHash, client email/phone, or internal IDs
   const order = {
-    ...orderData,
-    user_id: orderData.userId,
-    service_id: Number(orderData.serviceId),
-    pla_id: orderData.plaId,
+    id: orderData.id,
+    title: orderData.title,
+    status: orderData.status,
     total_amount: Number(orderData.totalAmount || 0),
     voucher_code: orderData.voucherCode || '-',
     kemenkumham_id: orderData.kemenkumhamId || '-',
     created_at: createdDateStr,
     service_title: orderData.service ? orderData.service.title : 'Layanan Legalitas',
     category_name: orderData.service && orderData.service.category ? orderData.service.category.name : 'Badan Usaha',
-    client_name: orderData.user ? orderData.user.name : 'Klien LEGALTA',
-    client_email: orderData.user ? orderData.user.email : null,
-    client_phone: orderData.user ? orderData.user.phoneNumber : null,
-    pla_name: orderData.pla ? orderData.pla.name : 'Najwa',
-    pla_email: orderData.pla ? orderData.pla.email : 'halo@legalta.id',
-    pla_phone: orderData.pla ? orderData.pla.phoneNumber : '+6281288880192',
-    pla_avatar: orderData.pla ? orderData.pla.avatarUrl : null
+    client_name: orderData.user.name || 'Klien HUKUMTA'
   };
 
   const steps = (orderData.trackingSteps || []).map(s => ({
-    ...s,
     id: Number(s.id),
-    order_id: s.orderId,
     step_number: s.stepNumber,
     step_name: s.stepName,
+    status: s.status,
+    description: s.description,
     completed_at: s.completedAt
       ? new Date(s.completedAt).toISOString().replace('T', ' ').slice(0, 16)
       : null
   }));
 
   const documents = (orderData.documents || []).map(d => ({
-    ...d,
-    order_id: d.orderId,
-    uploaded_by: d.uploadedBy,
+    id: d.id,
     file_name: d.fileName,
-    file_url: d.fileUrl,
     file_size: d.fileSize,
     doc_type: d.docType,
     created_at: d.createdAt ? new Date(d.createdAt).toISOString().slice(0, 10) : null
@@ -192,43 +228,52 @@ async function getPrismaOrderWithDetails(cleanId) {
     steps,
     documents,
     pla: {
-      name: order.pla_name || 'Najwa',
-      title: order.pla_name === 'Wildan'
+      name: plaName,
+      title: plaName === 'Wildan'
         ? 'Chief Technology Officer / Head of Product'
-        : 'Head of Client Relations & PLA',
-      specialization: order.pla_name === 'Wildan'
+        : 'Chief Legal Officer',
+      specialization: plaName === 'Wildan'
         ? 'Arsitektur Otomasi Legaltech & Integrasi API AHU/OSS'
         : 'Hukum Perseroan & Perizinan OSS-RBA',
-      email: order.pla_email || (order.pla_name === 'Wildan' ? 'wildan@legalta.id' : 'halo@legalta.id'),
-      phone: order.pla_phone || '',
-      avatar: order.pla_avatar || (order.pla_name === 'Wildan'
-        ? 'https://lh3.googleusercontent.com/aida-public/AB6AXuDqsZ6ngVW8Z6CtogIwwkxrbHDdEEPIZVDqrlJqC4q9rup7_g9dDEeT4FQHmkkk47wiovPZTle2fRgdPld6xjnvjpT6Dz8ZbESbBvrGkHn-_g_Pc1mSbta4bPZxnZiKgJTVUeaets5ViUfr8YPmWTWzrK6dDJy5KZDLJPqt8Mtk0JwxiOZFcYtUjp2WON5wOnV4pmbGOZpM7C4lFR20RggLjfFpZ6eHjz1ZshpkLWydFK2IQyWhrgRgs3MR4RW3deetRg'
-        : 'assets/najwa.jpg')
+      email: 'hukumta.unhas@gmail.com',
+      avatar: (orderData.pla && orderData.pla.avatarUrl) || 'assets/najwa.jpg'
     }
   };
 }
 
-async function savePrismaDocument({ orderId, fileName, fileSize = '1.2 MB', docType = 'OTHER' }) {
+async function savePrismaDocument({ orderId, phoneLast4, fileName, fileSize = '1.2 MB', docType = 'OTHER' }) {
   const prisma = getPrisma();
-  const docId = 'doc-' + Date.now();
+  const orderRecord = await prisma.order.findUnique({
+    where: { id: orderId },
+    select: {
+      id: true,
+      userId: true,
+      user: { select: { phoneNumber: true } }
+    }
+  });
+
+  if (!orderRecord || !orderRecord.user || !matchesPhoneLast4(orderRecord.user.phoneNumber, phoneLast4)) {
+    return null;
+  }
+
+  const docId = 'doc-' + crypto.randomUUID().slice(0, 12);
 
   const saved = await prisma.document.create({
     data: {
       id: docId,
-      orderId,
-      uploadedBy: 'usr-client-01',
+      orderId: orderRecord.id,
+      uploadedBy: orderRecord.userId,
       fileName,
-      fileUrl: `/documents/${fileName}`,
+      fileUrl: `/documents/${encodeURIComponent(fileName)}`,
       fileSize,
       docType: docType.toUpperCase()
     }
   });
 
   return {
-    ...saved,
+    id: saved.id,
     order_id: saved.orderId,
     file_name: saved.fileName,
-    file_url: saved.fileUrl,
     file_size: saved.fileSize,
     doc_type: saved.docType
   };

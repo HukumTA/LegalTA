@@ -174,19 +174,22 @@ DROP POLICY IF EXISTS "Public insert consultations" ON public.consultations;
 DROP POLICY IF EXISTS "Public insert documents" ON public.documents;
 DROP POLICY IF EXISTS "Public read consultations" ON public.consultations;
 
--- Create policies
+-- HARDENED RLS POLICIES:
+-- 1. Hanya tabel katalog & referensi publik yang boleh dibaca oleh role anon.
 CREATE POLICY "Public read service_categories" ON public.service_categories FOR SELECT USING (true);
 CREATE POLICY "Public read services" ON public.services FOR SELECT USING (true);
-CREATE POLICY "Public read orders" ON public.orders FOR SELECT USING (true);
-CREATE POLICY "Public read order_tracking" ON public.order_tracking FOR SELECT USING (true);
-CREATE POLICY "Public read documents" ON public.documents FOR SELECT USING (true);
 CREATE POLICY "Public read kbli_items" ON public.kbli_items FOR SELECT USING (true);
 CREATE POLICY "Public read registered_pts" ON public.registered_pts FOR SELECT USING (true);
 CREATE POLICY "Public read registered_trademarks" ON public.registered_trademarks FOR SELECT USING (true);
-CREATE POLICY "Public read users" ON public.users FOR SELECT USING (true);
-CREATE POLICY "Public insert consultations" ON public.consultations FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public insert documents" ON public.documents FOR INSERT WITH CHECK (true);
-CREATE POLICY "Public read consultations" ON public.consultations FOR SELECT USING (true);
+
+-- 2. Tabel sensitif (users, orders, order_tracking, documents, consultations)
+--    DILARANG diakses langsung lewat anon key; hanya boleh diakses lewat backend
+--    menggunakan SUPABASE_SERVICE_ROLE_KEY atau Prisma DATABASE_URL (role server).
+REVOKE ALL ON public.users FROM anon, authenticated;
+REVOKE ALL ON public.orders FROM anon, authenticated;
+REVOKE ALL ON public.order_tracking FROM anon, authenticated;
+REVOKE ALL ON public.documents FROM anon, authenticated;
+REVOKE ALL ON public.consultations FROM anon, authenticated;
 
 -- ==========================================================
 -- 4. DATA AWAL (SEED DATA IDEMPOTENT)

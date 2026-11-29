@@ -5,6 +5,7 @@
 
 import { api } from '../api.js';
 import { showToast } from '../components/toast.js';
+import { escapeHtml } from '../utils/sanitize.js';
 
 export function renderCekPtView() {
   return `
@@ -24,7 +25,7 @@ export function renderCekPtView() {
             <form id="ptSearchForm" class="bg-white p-3 rounded-[2rem] shadow-xl border border-slate-200 flex flex-col sm:flex-row items-center gap-3">
               <div class="flex items-center gap-3 px-5 py-3.5 w-full flex-1 bg-slate-50 rounded-full border border-slate-200 focus-within:border-crimson-800 transition-colors">
                 <span class="text-sm font-extrabold text-crimson-800">PT.</span>
-                <input type="text" id="ptInputName" value="" placeholder="Contoh: Perkasa Digital Nusantara" required class="w-full bg-transparent border-none outline-none text-sm text-slate-900 font-bold">
+                <input type="text" id="ptInputName" value="" maxlength="120" placeholder="Contoh: Perkasa Digital Nusantara" required class="w-full bg-transparent border-none outline-none text-sm text-slate-900 font-bold">
               </div>
               <button type="submit" id="ptSubmitBtn" class="w-full sm:w-auto px-8 py-4 bg-crimson-800 hover:bg-crimson-900 text-white font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all flex items-center justify-center gap-2 shrink-0">
                 <span>Cek Nama</span>
@@ -130,12 +131,12 @@ export function initCekPtLogic() {
               </div>
               <div>
                 ${statusBadge}
-                <h2 class="text-2xl text-slate-900 font-extrabold mt-2">${d.formattedPTName}</h2>
+                <h2 class="text-2xl text-slate-900 font-extrabold mt-2">${escapeHtml(d.formattedPTName)}</h2>
               </div>
             </div>
             <div class="bg-slate-50 px-6 py-4 rounded-2xl border border-slate-100">
               <span class="text-[10px] text-slate-400 font-bold uppercase block">Peluang Disetujui</span>
-              <span class="text-3xl font-black ${scoreColor}">${d.probability}%</span>
+              <span class="text-3xl font-black ${scoreColor}">${Number(d.probability) || 0}%</span>
             </div>
           </div>
 
@@ -146,7 +147,7 @@ export function initCekPtLogic() {
                 <span class="text-[10px] font-bold uppercase text-slate-400">Jumlah Kata</span>
                 ${d.checks.wordCount ? iconOk : iconNo}
               </div>
-              <h4 class="text-lg text-slate-900 font-extrabold">${d.wordCount} Kata</h4>
+              <h4 class="text-lg text-slate-900 font-extrabold">${Number(d.wordCount) || 0} Kata</h4>
               <p class="text-sm text-slate-600 leading-relaxed">${d.checks.wordCount ? 'Sudah memenuhi minimal 3 kata.' : 'Kurang dari minimal 3 kata.'}</p>
             </div>
 
@@ -155,8 +156,8 @@ export function initCekPtLogic() {
                 <span class="text-[10px] font-bold uppercase text-slate-400">Kemiripan Nama</span>
                 ${d.checks.phoneticConflictLow ? iconOk : iconNo}
               </div>
-              <h4 class="text-lg text-slate-900 font-extrabold">Kemiripan ${d.similarityScore}%</h4>
-              <p class="text-sm text-slate-600 leading-relaxed">Nama terdekat: <strong class="text-slate-800">${d.closestMatch}</strong></p>
+              <h4 class="text-lg text-slate-900 font-extrabold">Kemiripan ${Number(d.similarityScore) || 0}%</h4>
+              <p class="text-sm text-slate-600 leading-relaxed">Nama terdekat: <strong class="text-slate-800">${escapeHtml(d.closestMatch)}</strong></p>
             </div>
 
             <div class="bg-white p-7 rounded-[2rem] shadow-sm border border-slate-200 space-y-3">
@@ -174,7 +175,7 @@ export function initCekPtLogic() {
             <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-[#E8C26A] opacity-20 blur-[100px] pointer-events-none"></div>
             <div class="max-w-xl relative z-10">
               <span class="text-[11px] font-extrabold uppercase tracking-wider text-gold-400">Saran</span>
-              <p class="text-sm sm:text-base text-white/90 leading-relaxed mt-1">${d.legalAdvice}</p>
+              <p class="text-sm sm:text-base text-white/90 leading-relaxed mt-1">${escapeHtml(d.legalAdvice)}</p>
             </div>
             <a href="#/konsultasi?layanan=pt-standar" class="relative z-10 px-8 py-4 bg-gold-500 hover:bg-gold-400 text-[#5A0D0F] text-sm font-extrabold rounded-full shadow-xl transition-all shrink-0 inline-flex items-center gap-2">
               <span>Pakai Nama Ini</span>

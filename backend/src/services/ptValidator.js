@@ -42,7 +42,8 @@ function calculateLevenshtein(a, b) {
 }
 
 async function validatePTName(rawName) {
-  const cleanName = (rawName || '').replace(/^pt\.?\s+/i, '').trim();
+  const safeRaw = typeof rawName === 'string' ? rawName.slice(0, 120) : '';
+  const cleanName = safeRaw.replace(/^pt\.?\s+/i, '').trim();
   const words = cleanName.split(/\s+/).filter(w => w.length > 0);
   
   const issues = [];

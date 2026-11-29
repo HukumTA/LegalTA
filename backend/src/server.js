@@ -15,20 +15,25 @@ const {
   getActiveEngine 
 } = require('../../database/db');
 const apiRoutes = require('./routes/api');
+const { corsOptionsDelegate, securityHeaders } = require('./middleware/security');
 
 const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 const FRONTEND_DIR = path.resolve(__dirname, '../../frontend');
+
+app.disable('x-powered-by');
+app.set('trust proxy', 1);
 
 // Initialize local SQLite only if cloud database is not configured
 if (!isPrismaConfigured() && !isSupabaseConfigured()) {
   initDatabase({ silent: true });
 }
 
-// Middlewares
-app.use(cors());
-app.use(express.json());
-app.use(express.urlencoded({ extended: true }));
+// Security & Parsing Middlewares
+app.use(securityHeaders);
+app.use(cors(corsOptionsDelegate));
+app.use(express.json({ limit: '50kb' }));
+app.use(express.urlencoded({ extended: true, limit: '50kb' }));
 
 // API Routes
 app.use('/api', apiRoutes);
@@ -46,17 +51,30 @@ app.use((req, res) => {
   }
 });
 
-// Error handling middleware
+// Error handling middleware (never leak internal stack or DB error messages to clients)
 app.use((err, req, res, next) => {
-  console.error(`[LEGALTA Error] ${err.message}`);
+  if (err && err.type === 'entity.too.large') {
+    return res.status(413).json({
+      success: false,
+      message: 'Ukuran data permintaan melebihi batas yang diizinkan.'
+    });
+  }
+  if (err && err.type === 'entity.parse.failed') {
+    return res.status(400).json({
+      success: false,
+      message: 'Format JSON tidak valid.'
+    });
+  }
+  console.error(`[HUKUMTA Error] ${err.message}`);
   res.status(500).json({
     success: false,
-    message: 'Terjadi kesalahan pada server LEGALTA.',
-    error: err.message
+    message: 'Terjadi kesalahan pada server. Silakan coba lagi nanti.'
   });
 });
 
 function freePortIfStaleNode(port) {
+  if (process.env.NODE_ENV === 'production') return false;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) return false;
   try {
     if (process.platform === 'win32') {
       const output = execSync(`netstat -ano | findstr :${port}`, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] });
@@ -65,7 +83,7 @@ function freePortIfStaleNode(port) {
       for (const line of lines) {
         const parts = line.trim().split(/\s+/);
         const pid = Number(parts[parts.length - 1]);
-        if (pid && pid !== process.pid) {
+        if (Number.isInteger(pid) && pid > 0 && pid !== process.pid) {
           pids.add(pid);
         }
       }

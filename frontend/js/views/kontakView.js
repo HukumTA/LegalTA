@@ -49,7 +49,12 @@ export function renderKontakView() {
                     </div>
                     <div>
                       <h5 class="text-base text-slate-900 font-bold">Telepon &amp; WhatsApp</h5>
-                      <p class="mt-0.5">+62 411-5088-9120</p>
+                      <p class="mt-0.5">
+                        <a href="https://wa.me/6285398049013?text=Halo%20HUKUMTA,%20saya%20ingin%20berkonsultasi" target="_blank" rel="noopener noreferrer" class="hover:text-crimson-800 transition-colors">+62 853-9804-9013 a/n Mira</a>
+                      </p>
+                      <p class="mt-0.5">
+                        <a href="https://wa.me/6282192780980?text=Halo%20HUKUMTA,%20saya%20ingin%20berkonsultasi" target="_blank" rel="noopener noreferrer" class="hover:text-crimson-800 transition-colors">+62 821-9278-0980 a/n Owen</a>
+                      </p>
                     </div>
                   </div>
 
@@ -59,7 +64,24 @@ export function renderKontakView() {
                     </div>
                     <div>
                       <h5 class="text-base text-slate-900 font-bold">Email</h5>
-                      <p class="mt-0.5">legalta.app@gmail.com</p>
+                      <p class="mt-0.5">
+                        <a href="mailto:hukumta.unhas@gmail.com" class="hover:text-crimson-800 transition-colors">hukumta.unhas@gmail.com</a>
+                      </p>
+                    </div>
+                  </div>
+
+                  <div class="flex items-start gap-4">
+                    <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-amber-500 via-pink-500 to-purple-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                      <i data-lucide="instagram" class="w-6 h-6"></i>
+                    </div>
+                    <div>
+                      <h5 class="text-base text-slate-900 font-bold">Instagram</h5>
+                      <p class="mt-1">
+                        <a href="https://www.instagram.com/hukumta?jplx=YTV2ZnplbnNwemtu" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 text-crimson-800 hover:text-crimson-900 font-bold underline decoration-crimson-300 hover:decoration-crimson-800 underline-offset-4 transition-colors">
+                          <span>@hukumta</span>
+                          <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                        </a>
+                      </p>
                     </div>
                   </div>
 
@@ -75,11 +97,16 @@ export function renderKontakView() {
                   </div>
                 </div>
 
-                <!-- Silakan ganti href dengan nomor WhatsApp resmi: https://wa.me/[NOMOR] -->
-                <a href="https://wa.me/?text=Halo%20HUKUMTA,%20saya%20ingin%20berkonsultasi" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full px-8 py-4 bg-crimson-800 hover:bg-crimson-900 text-white font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
-                  <span>Chat WhatsApp</span>
-                  <i data-lucide="arrow-right" class="w-5 h-5 ml-2"></i>
-                </a>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <a href="https://wa.me/6285398049013?text=Halo%20HUKUMTA,%20saya%20ingin%20berkonsultasi" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full px-5 py-3.5 bg-crimson-800 hover:bg-crimson-900 text-white text-sm font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+                    <span>Chat WA (Mira)</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i>
+                  </a>
+                  <a href="https://wa.me/6282192780980?text=Halo%20HUKUMTA,%20saya%20ingin%20berkonsultasi" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center w-full px-5 py-3.5 bg-slate-900 hover:bg-slate-800 text-white text-sm font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
+                    <span>Chat WA (Owen)</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 ml-2"></i>
+                  </a>
+                </div>
               </div>
 
               <!-- Foto kantor: otomatis disembunyikan kalau file belum ada -->
@@ -93,23 +120,13 @@ export function renderKontakView() {
               <h3 class="text-2xl text-slate-900 font-extrabold pb-4 border-b border-slate-100">Kirim Pesan</h3>
 
               <form id="spaInquiryForm" class="space-y-5">
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap *</label>
-                    <input type="text" id="spaInqName" required placeholder="Bambang Sutrisno" class="${inputCls}">
-                  </div>
-                  <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1.5">Nomor WhatsApp *</label>
-                    <input type="tel" id="spaInqPhone" required placeholder="081289001234" class="${inputCls}">
-                  </div>
-                </div>
                 <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Email *</label>
-                  <input type="email" id="spaInqEmail" required placeholder="nama@perusahaan.co.id" class="${inputCls}">
+                  <label class="block text-xs font-bold text-slate-700 mb-1.5">Nama Lengkap *</label>
+                  <input type="text" id="spaInqName" required placeholder="Bambang Sutrisno" class="${inputCls}">
                 </div>
                 <div>
                   <label class="block text-xs font-bold text-slate-700 mb-1.5">Pesan *</label>
-                  <textarea id="spaInqMsg" required rows="4" placeholder="Tuliskan pertanyaan Anda..." class="w-full px-5 py-4 rounded-3xl bg-slate-50 border border-slate-200 text-sm text-slate-900 outline-none focus:border-crimson-800"></textarea>
+                  <textarea id="spaInqMsg" required rows="5" placeholder="Tuliskan pertanyaan Anda..." class="w-full px-5 py-4 rounded-3xl bg-slate-50 border border-slate-200 text-sm text-slate-900 outline-none focus:border-crimson-800"></textarea>
                 </div>
                 <button type="submit" class="inline-flex items-center justify-center px-8 py-4 bg-crimson-800 hover:bg-crimson-900 text-white font-bold rounded-full shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">
                   <span>Kirim via WhatsApp</span>
@@ -131,14 +148,12 @@ export function initKontakLogic() {
   form?.addEventListener('submit', (e) => {
     e.preventDefault();
     const name = document.getElementById('spaInqName').value.trim();
-    const phone = document.getElementById('spaInqPhone').value.trim();
-    const email = document.getElementById('spaInqEmail').value.trim();
     const msg = document.getElementById('spaInqMsg').value.trim();
 
-    const text = `Halo Tim HUKUMTA,\n\nSaya ingin berkonsultasi:\nNama: ${name}\nWhatsApp: ${phone}\nEmail: ${email}\nPesan: ${msg}\n\nMohon info lebih lanjut. Terima kasih!`;
+    const text = `Halo Tim HUKUMTA,\n\nSaya ingin berkonsultasi:\nNama: ${name}\nPesan: ${msg}\n\nMohon info lebih lanjut. Terima kasih!`;
     showToast('Membuka WhatsApp...');
     setTimeout(() => {
-      window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
+      window.open(`https://wa.me/6285398049013?text=${encodeURIComponent(text)}`, '_blank');
     }, 600);
   });
 

@@ -5,6 +5,7 @@
 
 import { api } from '../api.js';
 import { showToast } from '../components/toast.js';
+import { escapeHtml } from '../utils/sanitize.js';
 
 export function renderCekKbliView() {
   return `
@@ -25,7 +26,7 @@ export function renderCekKbliView() {
               <div class="flex flex-col lg:flex-row gap-4">
                 <div class="relative flex-1">
                   <i data-lucide="search" class="w-5 h-5 text-slate-400 absolute left-5 top-1/2 -translate-y-1/2"></i>
-                  <input type="text" id="kbliInput" placeholder="Cari nama usaha atau kode (cth: Software, Kafe)" class="w-full h-14 pl-14 pr-5 bg-slate-50 border border-slate-200 text-slate-900 text-sm font-medium rounded-full outline-none focus:border-crimson-800">
+                  <input type="text" id="kbliInput" maxlength="100" placeholder="Cari nama usaha atau kode (cth: Software, Kafe)" class="w-full h-14 pl-14 pr-5 bg-slate-50 border border-slate-200 text-slate-900 text-sm font-medium rounded-full outline-none focus:border-crimson-800">
                 </div>
                 <div class="w-full lg:w-80">
                   <select id="kbliSectorSelect" style="font-size:15px;" class="w-full h-14 px-5 bg-slate-50 border border-slate-200 text-slate-900 rounded-full outline-none cursor-pointer focus:border-crimson-800">
@@ -58,7 +59,7 @@ export function renderCekKbliView() {
       <section class="max-w-7xl mx-auto px-6 py-12 w-full">
         <div class="flex items-center justify-between pb-4 border-b border-slate-200 mb-8">
           <h2 class="text-2xl text-slate-900 font-extrabold">Hasil Pencarian</h2>
-          <span id="kbliCountBadge" class="text-sm bg-crimson-50 text-crimson-800 px-4 py-1.5 rounded-full font-bold">Memuat...</span>
+          <span id="kbliCountBadge" class="text-sm bg-crimson-50 text-crimson-800 px-4 py-1.5 rounded-full font-bold">Siap Mencari</span>
         </div>
         <div id="kbliListContainer" class="space-y-6"></div>
       </section>
@@ -84,7 +85,7 @@ export function initCekKbliLogic() {
         countBadge.textContent = `${items.length} Kode Ditemukan`;
 
         if (items.length === 0) {
-          listContainer.innerHTML = `<div class="p-10 text-center bg-white rounded-[2rem] border border-slate-200 text-slate-500 text-sm">Tidak ada kode KBLI yang cocok dengan "${q}".</div>`;
+          listContainer.innerHTML = `<div class="p-10 text-center bg-white rounded-[2rem] border border-slate-200 text-slate-500 text-sm">Tidak ada kode KBLI yang cocok dengan "${escapeHtml(q)}".</div>`;
           return;
         }
 
@@ -103,33 +104,34 @@ export function initCekKbliLogic() {
             riskName = 'Tinggi';
           }
 
+          const safeCode = escapeHtml(item.code);
           html += `
             <article class="bg-white rounded-[2rem] p-8 shadow-md hover:shadow-xl transition-all border border-slate-200 space-y-5">
               <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-5 border-b border-slate-100">
                 <div class="flex flex-wrap items-center gap-2.5">
-                  <span class="text-base text-crimson-800 font-black px-4 py-1.5 bg-crimson-50 rounded-full">KBLI ${item.code}</span>
-                  <span class="text-xs ${riskBadgeClass} px-4 py-1.5 rounded-full font-bold">Risiko ${riskName}</span>
-                  <span class="text-xs bg-slate-100 text-slate-600 px-4 py-1.5 rounded-full font-semibold">${item.sector_name}</span>
+                  <span class="text-base text-crimson-800 font-black px-4 py-1.5 bg-crimson-50 rounded-full">KBLI ${safeCode}</span>
+                  <span class="text-xs ${riskBadgeClass} px-4 py-1.5 rounded-full font-bold">Risiko ${escapeHtml(riskName)}</span>
+                  <span class="text-xs bg-slate-100 text-slate-600 px-4 py-1.5 rounded-full font-semibold">${escapeHtml(item.sector_name)}</span>
                 </div>
-                <button type="button" class="kbli-copy px-5 py-2.5 bg-slate-100 hover:bg-crimson-50 hover:text-crimson-800 text-slate-700 text-sm font-bold rounded-full inline-flex items-center gap-2 transition-colors self-start sm:self-auto" data-code="${item.code}">
+                <button type="button" class="kbli-copy px-5 py-2.5 bg-slate-100 hover:bg-crimson-50 hover:text-crimson-800 text-slate-700 text-sm font-bold rounded-full inline-flex items-center gap-2 transition-colors self-start sm:self-auto" data-code="${safeCode}">
                   <i data-lucide="copy" class="w-4 h-4"></i>
                   <span>Salin Kode</span>
                 </button>
               </div>
 
               <div>
-                <h3 class="text-xl text-slate-900 font-extrabold">${item.title}</h3>
-                <p class="text-sm text-slate-600 mt-2 leading-relaxed">${item.description}</p>
+                <h3 class="text-xl text-slate-900 font-extrabold">${escapeHtml(item.title)}</h3>
+                <p class="text-sm text-slate-600 mt-2 leading-relaxed">${escapeHtml(item.description)}</p>
               </div>
 
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                   <span class="text-[10px] text-crimson-800 uppercase font-extrabold block">Izin yang Dibutuhkan</span>
-                  <p class="text-sm text-slate-800 font-semibold mt-1.5">${item.permits_required}</p>
+                  <p class="text-sm text-slate-800 font-semibold mt-1.5">${escapeHtml(item.permits_required)}</p>
                 </div>
                 <div class="bg-slate-50 p-5 rounded-2xl border border-slate-100">
                   <span class="text-[10px] text-gold-600 uppercase font-extrabold block">Ketentuan Modal Asing</span>
-                  <p class="text-sm text-slate-800 font-semibold mt-1.5">${item.dpi_rules}</p>
+                  <p class="text-sm text-slate-800 font-semibold mt-1.5">${escapeHtml(item.dpi_rules)}</p>
                 </div>
               </div>
             </article>
@@ -168,7 +170,4 @@ export function initCekKbliLogic() {
   if (window.lucide) {
     window.lucide.createIcons();
   }
-
-  // Biarkan kosong dlu saat awal dibuka
-  // fetchKbli('', 'all');
 }
