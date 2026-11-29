@@ -53,7 +53,7 @@ export function renderHomeView() {
                 <p class="text-xs text-white/70 font-medium mt-1">Bisnis terlayani</p>
               </div>
               <div>
-                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0/5</p>
+                <p class="text-3xl lg:text-4xl font-extrabold text-white leading-tight">0/0</p>
                 <p class="text-xs text-white/70 font-medium mt-1">Rating Google Review</p>
               </div>
               <div>
